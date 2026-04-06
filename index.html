@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>見積シミュレーター</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:'Segoe UI','Hiragino Sans',sans-serif;background:#f0f2f5;color:#333;min-height:100vh}
+  .header{background:linear-gradient(135deg,#1a73e8,#0d47a1);color:#fff;padding:24px 32px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+  .header h1{font-size:22px;font-weight:700;letter-spacing:.5px}
+  .header-actions{display:flex;gap:8px;flex-wrap:wrap}
+  .container{max-width:960px;margin:24px auto;padding:0 16px}
+  .client-bar{background:#fff;border-radius:12px;padding:16px 28px;margin-bottom:16px;box-shadow:0 2px 8px rgba(0,0,0,.08);display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  .client-bar label{font-size:14px;font-weight:600;color:#555;white-space:nowrap}
+  .client-input{border:1px solid #ddd;border-radius:8px;padding:8px 14px;font-size:15px;flex:1;min-width:200px;outline:none;transition:border-color .2s}
+  .client-input:focus{border-color:#1a73e8}
+  .summary-bar{background:#fff;border-radius:12px;padding:20px 28px;margin-bottom:24px;box-shadow:0 2px 8px rgba(0,0,0,.08);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px}
+  .summary-bar .total-label{font-size:14px;color:#666}
+  .summary-bar .total-amount{font-size:32px;font-weight:800;color:#1a73e8}
+  .summary-bar .period-totals{display:flex;gap:16px;flex-wrap:wrap}
+  .period-chip{background:#e8f0fe;border-radius:8px;padding:8px 16px;font-size:13px;display:flex;flex-direction:column;align-items:center}
+  .period-chip .chip-name{font-weight:600;color:#1a73e8;margin-bottom:2px}
+  .period-chip .chip-amount{font-weight:700;color:#333}
+  .period-section{background:#fff;border-radius:12px;margin-bottom:20px;box-shadow:0 2px 8px rgba(0,0,0,.08);overflow:hidden}
+  .period-header{display:flex;align-items:center;justify-content:space-between;padding:16px 24px;border-bottom:2px solid #e8f0fe;cursor:pointer;user-select:none}
+  .period-header:hover{background:#fafbfd}
+  .period-title-area{display:flex;align-items:center;gap:12px}
+  .period-color{width:14px;height:14px;border-radius:50%;flex-shrink:0}
+  .period-title-input{font-size:16px;font-weight:700;border:none;outline:none;background:transparent;width:200px;color:#333}
+  .period-title-input:focus{border-bottom:2px solid #1a73e8}
+  .period-subtotal{font-size:18px;font-weight:700;color:#1a73e8;white-space:nowrap}
+  .period-actions{display:flex;gap:6px;margin-left:12px}
+  .period-body{padding:16px 24px 20px}
+  .item-table{width:100%;border-collapse:collapse}
+  .item-table th{text-align:left;font-size:12px;color:#888;font-weight:600;padding:8px 12px;border-bottom:1px solid #eee;text-transform:uppercase;letter-spacing:.5px}
+  .item-table th:nth-child(2),.item-table td:nth-child(2){width:130px;text-align:right}
+  .item-table th:nth-child(3),.item-table td:nth-child(3){width:80px;text-align:center}
+  .item-table th:nth-child(4),.item-table td:nth-child(4){width:140px;text-align:right}
+  .item-table th:last-child,.item-table td:last-child{width:50px;text-align:center}
+  .item-table td{padding:8px 12px;border-bottom:1px solid #f5f5f5;vertical-align:middle}
+  .item-table tr:hover{background:#fafbfd}
+  .item-input{border:1px solid transparent;border-radius:6px;padding:6px 10px;font-size:14px;width:100%;background:transparent;transition:border-color .2s}
+  .item-input:focus{border-color:#1a73e8;outline:none;background:#fff}
+  .item-input.name-input{min-width:200px}
+  .item-input.amount-input{text-align:right;width:110px}
+  .item-input.qty-input{text-align:center;width:60px}
+  .row-total{font-weight:700;font-size:14px;color:#333}
+  .btn{border:none;border-radius:8px;padding:8px 16px;font-size:13px;font-weight:600;cursor:pointer;transition:all .2s;display:inline-flex;align-items:center;gap:6px}
+  .btn-primary{background:#1a73e8;color:#fff}.btn-primary:hover{background:#1557b0}
+  .btn-success{background:#34a853;color:#fff}.btn-success:hover{background:#2d8f47}
+  .btn-danger{background:transparent;color:#d93025;border:1px solid #d93025}.btn-danger:hover{background:#fce8e6}
+  .btn-ghost{background:transparent;color:#666;border:1px solid #ddd}.btn-ghost:hover{background:#f5f5f5}
+  .btn-sm{padding:5px 10px;font-size:12px;border-radius:6px}
+  .btn-icon{width:32px;height:32px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;border:none;background:transparent;color:#999;cursor:pointer;font-size:16px}
+  .btn-icon:hover{background:#f0f0f0;color:#d93025}
+  .add-item-row{padding:12px 24px 4px}
+  .add-item-row .btn{font-size:13px}
+  .collapse-icon{transition:transform .3s;font-size:12px;color:#888}
+  .collapse-icon.collapsed{transform:rotate(-90deg)}
+  .period-body.collapsed{display:none}
+  .empty-state{text-align:center;padding:40px;color:#999}
+  .footer-bar{text-align:center;padding:20px;color:#aaa;font-size:12px}
+  .toast{position:fixed;bottom:30px;left:50%;transform:translateX(-50%);background:#333;color:#fff;padding:12px 24px;border-radius:8px;font-size:14px;font-weight:600;opacity:0;transition:opacity .3s;pointer-events:none;z-index:999}
+  .toast.show{opacity:1}
+  @media(max-width:640px){
+    .header{padding:16px}
+    .header h1{font-size:18px}
+    .summary-bar{flex-direction:column;align-items:flex-start}
+    .summary-bar .total-amount{font-size:26px}
+    .period-header{flex-wrap:wrap}
+    .item-table th:nth-child(3),.item-table td:nth-child(3){display:none}
+    .client-bar{flex-direction:column;align-items:flex-start}
+  }
+  @media print{
+    body{background:#fff}
+    .btn,.add-item-row,.period-actions,.header-actions{display:none!important}
+    .period-section{box-shadow:none;border:1px solid #ddd}
+    .summary-bar{box-shadow:none;border:1px solid #ddd}
+    .client-bar{box-shadow:none;border:1px solid #ddd}
+    .client-input{border:none;padding:0;font-weight:700}
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>見積シミュレーター</h1>
+  <div class="header-actions">
+    <button class="btn btn-ghost" style="color:#fff;border-color:rgba(255,255,255,.4)" onclick="copyShareLink()">共有リンクをコピー</button>
+    <button class="btn btn-ghost" style="color:#fff;border-color:rgba(255,255,255,.4)" onclick="resetAll()">リセット</button>
+    <button class="btn btn-ghost" style="color:#fff;border-color:rgba(255,255,255,.4)" onclick="window.print()">印刷</button>
+  </div>
+</div>
+
+<div class="container">
+  <!-- 宛先 -->
+  <div class="client-bar">
+    <label>宛先</label>
+    <input class="client-input" id="clientName" placeholder="会社名・お客様名を入力" oninput="updateClientName(this.value)">
+    <label>様</label>
+  </div>
+
+  <!-- 総額サマリー -->
+  <div class="summary-bar">
+    <div>
+      <div class="total-label">総額（税抜）</div>
+      <div class="total-amount" id="grandTotal">¥0</div>
+    </div>
+    <div class="period-totals" id="periodChips"></div>
+  </div>
+
+  <!-- 時期セクション一覧 -->
+  <div id="periodsContainer"></div>
+
+  <!-- 時期追加ボタン -->
+  <div style="text-align:center;margin:20px 0">
+    <button class="btn btn-success" onclick="addPeriod()">＋ 時期を追加</button>
+  </div>
+</div>
+
+<div class="footer-bar">見積シミュレーター &copy; 2026</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const COLORS = ['#1a73e8','#34a853','#ea4335','#fbbc04','#9c27b0','#00bcd4','#ff5722','#607d8b'];
+let data = { clientName: '', periods: [] };
+
+function init() {
+  // URLの共有データがあれば読み込む
+  var hash = window.location.hash;
+  if (hash && hash.length > 1) {
+    try {
+      var decoded = decodeURIComponent(atob(hash.substring(1)));
+      data = JSON.parse(decoded);
+    } catch(e) {
+      data = { clientName: '', periods: [] };
+    }
+  } else {
+    var saved = localStorage.getItem('quoteSimData');
+    if (saved) {
+      try { data = JSON.parse(saved); } catch(e) { data = { clientName: '', periods: [] }; }
+    }
+  }
+  if (!data.clientName) data.clientName = '';
+  if (data.periods.length === 0) {
+    data.periods.push(createPeriod('今回'));
+  }
+  document.getElementById('clientName').value = data.clientName;
+  render();
+}
+
+function save() {
+  localStorage.setItem('quoteSimData', JSON.stringify(data));
+}
+
+function showToast(msg) {
+  var t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(function(){ t.classList.remove('show'); }, 2000);
+}
+
+function copyShareLink() {
+  var json = JSON.stringify(data);
+  var encoded = btoa(encodeURIComponent(json));
+  var url = window.location.origin + window.location.pathname + '#' + encoded;
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(url).then(function(){
+      showToast('共有リンクをコピーしました');
+    });
+  } else {
+    var ta = document.createElement('textarea');
+    ta.value = url;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    showToast('共有リンクをコピーしました');
+  }
+}
+
+function updateClientName(value) {
+  data.clientName = value;
+  save();
+}
+
+function createPeriod(name) {
+  return {
+    id: Date.now() + Math.random(),
+    name: name || '新しい時期',
+    collapsed: false,
+    items: [{ name: '', amount: 0, qty: 1 }]
+  };
+}
+
+function addPeriod() {
+  var names = ['次回','第3期','第4期','第5期','第6期','第7期','第8期'];
+  var idx = data.periods.length - 1;
+  var name = idx >= 0 && idx < names.length ? names[idx] : '時期' + (data.periods.length + 1);
+  data.periods.push(createPeriod(name));
+  render();
+  save();
+}
+
+function removePeriod(pIdx) {
+  if (data.periods.length <= 1) return alert('時期は最低1つ必要です');
+  if (!confirm('「' + data.periods[pIdx].name + '」を削除しますか？')) return;
+  data.periods.splice(pIdx, 1);
+  render();
+  save();
+}
+
+function toggleCollapse(pIdx) {
+  data.periods[pIdx].collapsed = !data.periods[pIdx].collapsed;
+  render();
+  save();
+}
+
+function addItem(pIdx) {
+  data.periods[pIdx].items.push({ name: '', amount: 0, qty: 1 });
+  render();
+  save();
+  setTimeout(function() {
+    var rows = document.querySelectorAll('#period-' + pIdx + ' .item-row');
+    if (rows.length) {
+      var input = rows[rows.length - 1].querySelector('.name-input');
+      if (input) input.focus();
+    }
+  }, 50);
+}
+
+function removeItem(pIdx, iIdx) {
+  if (data.periods[pIdx].items.length <= 1) {
+    data.periods[pIdx].items = [{ name: '', amount: 0, qty: 1 }];
+  } else {
+    data.periods[pIdx].items.splice(iIdx, 1);
+  }
+  render();
+  save();
+}
+
+function updateItem(pIdx, iIdx, field, value) {
+  if (field === 'amount') {
+    value = value.replace(/[^0-9.-]/g, '');
+    data.periods[pIdx].items[iIdx][field] = parseFloat(value) || 0;
+  } else if (field === 'qty') {
+    data.periods[pIdx].items[iIdx][field] = parseInt(value) || 1;
+  } else {
+    data.periods[pIdx].items[iIdx][field] = value;
+  }
+  updateTotals();
+  save();
+}
+
+function updatePeriodName(pIdx, value) {
+  data.periods[pIdx].name = value;
+  updateTotals();
+  save();
+}
+
+function calcPeriodTotal(period) {
+  return period.items.reduce(function(sum, item) { return sum + (item.amount * (item.qty || 1)); }, 0);
+}
+
+function formatYen(n) {
+  return '¥' + Math.round(n).toLocaleString('ja-JP');
+}
+
+function updateTotals() {
+  var grand = 0;
+  var chipsHTML = [];
+  data.periods.forEach(function(p, pIdx) {
+    var sub = calcPeriodTotal(p);
+    grand += sub;
+    var subEl = document.getElementById('subtotal-' + pIdx);
+    if (subEl) subEl.textContent = formatYen(sub);
+    p.items.forEach(function(item, iIdx) {
+      var rowTotalEl = document.getElementById('rowtotal-' + pIdx + '-' + iIdx);
+      if (rowTotalEl) rowTotalEl.textContent = formatYen(item.amount * (item.qty || 1));
+    });
+    var color = COLORS[pIdx % COLORS.length];
+    chipsHTML.push('<div class="period-chip"><span class="chip-name" style="color:' + color + '">' + escapeHtml(p.name) + '</span><span class="chip-amount">' + formatYen(sub) + '</span></div>');
+  });
+  document.getElementById('grandTotal').textContent = formatYen(grand);
+  document.getElementById('periodChips').innerHTML = chipsHTML.join('');
+}
+
+function escapeHtml(str) {
+  var d = document.createElement('div');
+  d.textContent = str;
+  return d.innerHTML;
+}
+
+function render() {
+  var container = document.getElementById('periodsContainer');
+  var html = '';
+  data.periods.forEach(function(period, pIdx) {
+    var color = COLORS[pIdx % COLORS.length];
+    var collapsed = period.collapsed;
+    html += '<div class="period-section" id="period-' + pIdx + '">';
+    html += '<div class="period-header" onclick="toggleCollapse(' + pIdx + ')">';
+    html += '<div class="period-title-area">';
+    html += '<span class="collapse-icon ' + (collapsed ? 'collapsed' : '') + '">&#9660;</span>';
+    html += '<div class="period-color" style="background:' + color + '"></div>';
+    html += '<input class="period-title-input" value="' + escapeHtml(period.name) + '" onclick="event.stopPropagation()" oninput="updatePeriodName(' + pIdx + ', this.value)" placeholder="時期名">';
+    html += '</div>';
+    html += '<div style="display:flex;align-items:center;gap:8px">';
+    html += '<span class="period-subtotal" id="subtotal-' + pIdx + '">' + formatYen(calcPeriodTotal(period)) + '</span>';
+    html += '<div class="period-actions">';
+    if (data.periods.length > 1) {
+      html += '<button class="btn btn-sm btn-danger" onclick="event.stopPropagation();removePeriod(' + pIdx + ')">削除</button>';
+    }
+    html += '</div></div></div>';
+    html += '<div class="period-body ' + (collapsed ? 'collapsed' : '') + '">';
+    html += '<table class="item-table"><thead><tr>';
+    html += '<th>項目名</th><th>単価</th><th>数量</th><th>小計</th><th></th>';
+    html += '</tr></thead><tbody>';
+    period.items.forEach(function(item, iIdx) {
+      html += '<tr class="item-row">';
+      html += '<td><input class="item-input name-input" value="' + escapeHtml(item.name) + '" oninput="updateItem(' + pIdx + ',' + iIdx + ',\'name\',this.value)" placeholder="項目を入力"></td>';
+      html += '<td><input class="item-input amount-input" value="' + (item.amount || '') + '" oninput="updateItem(' + pIdx + ',' + iIdx + ',\'amount\',this.value)" placeholder="0"></td>';
+      html += '<td><input class="item-input qty-input" type="number" min="1" value="' + (item.qty || 1) + '" oninput="updateItem(' + pIdx + ',' + iIdx + ',\'qty\',this.value)"></td>';
+      html += '<td><span class="row-total" id="rowtotal-' + pIdx + '-' + iIdx + '">' + formatYen(item.amount * (item.qty || 1)) + '</span></td>';
+      html += '<td><button class="btn-icon" onclick="removeItem(' + pIdx + ',' + iIdx + ')" title="削除">&times;</button></td>';
+      html += '</tr>';
+    });
+    html += '</tbody></table>';
+    html += '<div class="add-item-row"><button class="btn btn-sm btn-primary" onclick="addItem(' + pIdx + ')">＋ 項目を追加</button></div>';
+    html += '</div></div>';
+  });
+  container.innerHTML = html;
+  updateTotals();
+}
+
+function resetAll() {
+  if (!confirm('すべてのデータをリセットしますか？')) return;
+  data = { clientName: '', periods: [createPeriod('今回')] };
+  document.getElementById('clientName').value = '';
+  localStorage.removeItem('quoteSimData');
+  window.location.hash = '';
+  render();
+}
+
+init();
+</script>
+</body>
+</html>
